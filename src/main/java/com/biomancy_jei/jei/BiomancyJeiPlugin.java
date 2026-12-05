@@ -57,14 +57,15 @@ public final class BiomancyJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
-        registration.addRecipeCatalysts(DespoilRecipeCategory.RECIPE_TYPE, getSickleStack(), getDespoilBook());
-        registration.addRecipeCatalysts(CradleRecipeCategory.RECIPE_TYPE, getCradleStack());
+        DespoilRecipeCategory.RECIPE_KEY.registerCatalyst(registration, getSickleStack());
+        DespoilRecipeCategory.RECIPE_KEY.registerCatalyst(registration, getDespoilBook());
+        CradleRecipeCategory.RECIPE_KEY.registerCatalyst(registration, getCradleStack());
     }
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
-        registration.addRecipes(DespoilRecipeCategory.RECIPE_TYPE, getSharedRecipes());
-        registration.addRecipes(CradleRecipeCategory.RECIPE_TYPE, List.of(getCradleRecipe()));
+        DespoilRecipeCategory.RECIPE_KEY.registerRecipes(registration, getSharedRecipes());
+        CradleRecipeCategory.RECIPE_KEY.registerRecipes(registration, List.of(getCradleRecipe()));
     }
 
     // 读取并缓存 Biomancy 的血肉镰刀战利品表，供 JEI 与 EMI 共用。

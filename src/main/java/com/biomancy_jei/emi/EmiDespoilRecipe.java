@@ -10,6 +10,7 @@ import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.WidgetHolder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import org.hp.hpslib.layout.EmiLayout;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -71,7 +72,7 @@ public final class EmiDespoilRecipe implements EmiRecipe {
 
     @Override
     public int getDisplayHeight() {
-        return CONTENT_Y + DespoilRecipeCategory.getContentHeight(EmiLayoutHelper.maxRecipeHeight());
+        return CONTENT_Y + DespoilRecipeCategory.getContentHeight(EmiLayout.maxRecipeHeight());
     }
 
     @Override
