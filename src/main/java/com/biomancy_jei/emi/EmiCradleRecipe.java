@@ -9,6 +9,7 @@ import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.WidgetHolder;
 import net.minecraft.resources.ResourceLocation;
+import org.hp.hpslib.layout.EmiLayout;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -65,7 +66,7 @@ public final class EmiCradleRecipe implements EmiRecipe {
 
     @Override
     public int getDisplayHeight() {
-        return CradleRecipeCategory.TRIBUTE_Y + CradleRecipeCategory.getTributeHeight(EmiLayoutHelper.maxRecipeHeight());
+        return CradleRecipeCategory.TRIBUTE_Y + CradleRecipeCategory.getTributeHeight(EmiLayout.maxRecipeHeight());
     }
 
     @Override

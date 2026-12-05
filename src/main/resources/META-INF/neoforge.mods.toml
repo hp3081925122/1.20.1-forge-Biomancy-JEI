@@ -38,9 +38,12 @@ versionRange = "[0.0.1,)"
 ordering = "AFTER"
 side = "CLIENT"
 
-[[mixins]]
-config = "biomancy_jei.mixins.json"
+[[dependencies."${mod_id}"]]
+modId = "hpslib"
+type = "required"
+versionRange = "${hpslib_version_range}"
+ordering = "AFTER"
+side = "CLIENT"
 
 [[mixins]]
-config = "biomancy_jei.emi.mixins.json"
-requiredMods = ["emi"]
+config = "biomancy_jei.mixins.json"

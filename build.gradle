@@ -59,8 +59,10 @@ sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 dependencies {
     implementation "net.neoforged:neoforge:${project.neo_version}"
-    compileOnly "net.mezzdev.config:mezz_config-1.21.1-config-api:0.6.10"
-    implementation "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
+    runtimeOnly "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    implementation "org.hp.hpslib:hpslib:${hpslib_version}"
     implementation "dev.emi:emi-neoforge:${emi_version}"
     implementation "curse.maven:biomancy-reforged-1782601:9429985"
     implementation "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:4.9.3"
@@ -75,6 +77,7 @@ tasks.withType(ProcessResources).configureEach {
             neo_version: project.neo_version,
             neo_version_range: project.neo_version_range,
             loader_version_range: project.loader_version_range,
+            hpslib_version_range: project.hpslib_version_range,
             mod_id: project.mod_id,
             mod_name: project.mod_name,
             mod_license: project.mod_license,
