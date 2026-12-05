@@ -3,27 +3,25 @@ package com.biomancy_jei.emi;
 import com.biomancy_jei.jei.CradleRecipe;
 import com.biomancy_jei.jei.CradleRecipeCategory;
 import dev.emi.emi.api.recipe.EmiRecipe;
+import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.Bounds;
 import dev.emi.emi.api.widget.SlotWidget;
 import dev.emi.emi.api.widget.Widget;
-import dev.emi.emi.api.stack.EmiStack;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.network.chat.Component;
-import mezz.jei.common.Internal;
-import mezz.jei.common.gui.elements.ScalableDrawable;
-import mezz.jei.common.gui.textures.Textures;
-import mezz.jei.common.util.ImmutableRect2i;
+import org.hp.hpslib.jei.widget.SlotPlacement;
+import org.hp.hpslib.render.JeiScrollbarAssets;
+import org.hp.hpslib.render.PanelRenderer;
 
 import java.util.ArrayList;
 import java.util.List;
 
 // 在 EMI 原初摇篮页面中绘制刷怪蛋、投喂物品和对应的动态 tooltip。
 public final class EmiCradleScrollWidget extends Widget implements EmiScrollableWidget {
-    private static final int SCROLLBAR_WIDTH = 14;
-    private static final int SCROLLBAR_EXTRA_WIDTH = 16;
-    private static final int MIN_SCROLL_MARKER_HEIGHT = 14;
     private final EmiRecipe recipe;
     private final CradleRecipe cradleRecipe;
     private final int x;
@@ -32,8 +30,6 @@ public final class EmiCradleScrollWidget extends Widget implements EmiScrollable
     private final int height;
     private final int tributeHeight;
     private final int contentHeight;
-    private final ScalableDrawable scrollbarMarker;
-    private final ScalableDrawable scrollbarBackground;
     private int scrollOffset;
     private boolean draggingScrollbar;
     private int scrollbarGrabOffset;
@@ -47,9 +43,6 @@ public final class EmiCradleScrollWidget extends Widget implements EmiScrollable
         this.width = width;
         this.height = height;
         this.tributeHeight = height - CradleRecipeCategory.TRIBUTE_Y;
-        Textures textures = Internal.getTextures();
-        this.scrollbarMarker = textures.getScrollbarMarker();
-        this.scrollbarBackground = textures.getScrollbarBackground();
         this.contentHeight = Math.max(tributeHeight, CradleRecipeCategory.getTributeContentHeight(cradleRecipe.tributes().size()));
     }
 
@@ -61,17 +54,17 @@ public final class EmiCradleScrollWidget extends Widget implements EmiScrollable
     @Override
     public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float delta) {
         // 绘制标签、面板和固定的生物刷怪蛋。
-        CradleRecipeCategory.drawPanel(guiGraphics, CradleRecipeCategory.TRIBUTE_X, CradleRecipeCategory.TRIBUTE_Y, CradleRecipeCategory.TRIBUTE_WIDTH, tributeHeight);
-        net.minecraft.client.gui.Font font = net.minecraft.client.Minecraft.getInstance().font;
+        PanelRenderer.drawPanel(guiGraphics, CradleRecipeCategory.TRIBUTE_X, CradleRecipeCategory.TRIBUTE_Y, CradleRecipeCategory.TRIBUTE_WIDTH, tributeHeight);
+        Font font = Minecraft.getInstance().font;
         Component activation = Component.translatable("jei.biomancy_jei.cradle.activation");
         Component output = Component.translatable("jei.biomancy_jei.cradle.output");
         Component tributes = Component.translatable("jei.biomancy_jei.cradle.tributes");
         CradleRecipeCategory.drawCenteredWrappedText(guiGraphics, font, activation, CradleRecipeCategory.ACTIVATION_Y, 0xFF404040);
         guiGraphics.text(font, output, width / 2 - font.width(output) / 2, CradleRecipeCategory.OUTPUT_Y, 0xFF404040, false);
         guiGraphics.text(font, tributes, width / 2 - font.width(tributes) / 2, CradleRecipeCategory.TRIBUTES_Y, 0xFF404040, false);
-        List<CradleRecipeCategory.SlotPlacement> mobPlacements = CradleRecipeCategory.getMobPlacements(cradleRecipe.mobs().size());
+        List<SlotPlacement> mobPlacements = CradleRecipeCategory.getMobPlacements(cradleRecipe.mobs().size());
         for (int index = 0; index < cradleRecipe.mobs().size() && index < mobPlacements.size(); index++) {
-            CradleRecipeCategory.SlotPlacement placement = mobPlacements.get(index);
+            SlotPlacement placement = mobPlacements.get(index);
             new SlotWidget(EmiStack.of(cradleRecipe.mobs().get(index).egg()), CradleRecipeCategory.MOB_X + placement.x(), CradleRecipeCategory.MOB_Y + placement.y())
                     .drawBack(true)
                     .recipeContext(recipe)
@@ -79,8 +72,13 @@ public final class EmiCradleScrollWidget extends Widget implements EmiScrollable
         }
 
         // 裁剪投喂物品网格，避免滚动内容越过下方区域。
-        guiGraphics.enableScissor(CradleRecipeCategory.TRIBUTE_X + 1, CradleRecipeCategory.TRIBUTE_Y + 1, CradleRecipeCategory.TRIBUTE_X + CradleRecipeCategory.TRIBUTE_WIDTH - SCROLLBAR_EXTRA_WIDTH, CradleRecipeCategory.TRIBUTE_Y + tributeHeight - 1);
-        List<CradleRecipeCategory.SlotPlacement> tributePlacements = CradleRecipeCategory.getTributePlacements(cradleRecipe.tributes().size());
+        guiGraphics.enableScissor(
+                CradleRecipeCategory.TRIBUTE_X + 1,
+                CradleRecipeCategory.TRIBUTE_Y + 1,
+                CradleRecipeCategory.TRIBUTE_X + CradleRecipeCategory.TRIBUTE_WIDTH - JeiScrollbarAssets.SCROLLBAR_EXTRA_WIDTH,
+                CradleRecipeCategory.TRIBUTE_Y + tributeHeight - 1
+        );
+        List<SlotPlacement> tributePlacements = CradleRecipeCategory.getTributePlacements(cradleRecipe.tributes().size());
         for (int index = 0; index < cradleRecipe.tributes().size() && index < tributePlacements.size(); index++) {
             int slotX = CradleRecipeCategory.TRIBUTE_X + tributePlacements.get(index).x();
             int slotY = CradleRecipeCategory.TRIBUTE_Y + tributePlacements.get(index).y() - scrollOffset;
@@ -101,7 +99,7 @@ public final class EmiCradleScrollWidget extends Widget implements EmiScrollable
         // 先判断刷怪蛋，再将投喂物品的数值修正追加到原生 tooltip。
         int mobIndex = getMobIndex(mouseX, mouseY);
         if (mobIndex >= 0) {
-            CradleRecipeCategory.SlotPlacement placement = CradleRecipeCategory.getMobPlacements(cradleRecipe.mobs().size()).get(mobIndex);
+            SlotPlacement placement = CradleRecipeCategory.getMobPlacements(cradleRecipe.mobs().size()).get(mobIndex);
             List<ClientTooltipComponent> tooltip = new ArrayList<>(new SlotWidget(EmiStack.of(cradleRecipe.mobs().get(mobIndex).egg()), CradleRecipeCategory.MOB_X + placement.x(), CradleRecipeCategory.MOB_Y + placement.y()).drawBack(true).recipeContext(recipe).getTooltip(mouseX, mouseY));
             tooltip.add(line(Component.translatable("jei.biomancy_jei.cradle.condition.title").withStyle(ChatFormatting.GRAY)));
             tooltip.add(line(Component.translatable("jei.biomancy_jei.cradle.condition.header").withStyle(ChatFormatting.GRAY)));
@@ -112,7 +110,7 @@ public final class EmiCradleScrollWidget extends Widget implements EmiScrollable
         if (tributeIndex < 0) {
             return List.of();
         }
-        CradleRecipeCategory.SlotPlacement placement = CradleRecipeCategory.getTributePlacements(cradleRecipe.tributes().size()).get(tributeIndex);
+        SlotPlacement placement = CradleRecipeCategory.getTributePlacements(cradleRecipe.tributes().size()).get(tributeIndex);
         int slotX = CradleRecipeCategory.TRIBUTE_X + placement.x();
         int slotY = CradleRecipeCategory.TRIBUTE_Y + placement.y() - scrollOffset;
         List<ClientTooltipComponent> tooltip = new ArrayList<>(new SlotWidget(EmiStack.of(cradleRecipe.tributes().get(tributeIndex).item()), slotX, slotY).drawBack(true).recipeContext(recipe).getTooltip(mouseX, mouseY));
@@ -125,22 +123,24 @@ public final class EmiCradleScrollWidget extends Widget implements EmiScrollable
         // 左键点击滑轨时开始拖拽，否则把点击交给对应物品槽位。
         if (button == 0 && contentHeight > tributeHeight && isOverScrollbar(mouseX, mouseY)) {
             draggingScrollbar = true;
-            scrollbarGrabOffset = mouseY >= scrollbarThumbY() && mouseY < scrollbarThumbY() + scrollbarThumbHeight()
-                    ? mouseY - scrollbarThumbY()
-                    : scrollbarThumbHeight() / 2;
+            int thumbY = scrollbarThumbY();
+            int thumbHeight = scrollbarThumbHeight();
+            scrollbarGrabOffset = mouseY >= thumbY && mouseY < thumbY + thumbHeight
+                    ? mouseY - thumbY
+                    : thumbHeight / 2;
             updateScrollFromMouse(mouseY);
             return true;
         }
         int mobIndex = getMobIndex(mouseX, mouseY);
         if (mobIndex >= 0) {
-            CradleRecipeCategory.SlotPlacement placement = CradleRecipeCategory.getMobPlacements(cradleRecipe.mobs().size()).get(mobIndex);
+            SlotPlacement placement = CradleRecipeCategory.getMobPlacements(cradleRecipe.mobs().size()).get(mobIndex);
             return new SlotWidget(EmiStack.of(cradleRecipe.mobs().get(mobIndex).egg()), CradleRecipeCategory.MOB_X + placement.x(), CradleRecipeCategory.MOB_Y + placement.y()).drawBack(true).recipeContext(recipe).mouseClicked(mouseX, mouseY, button);
         }
         int tributeIndex = getTributeIndex(mouseX, mouseY);
         if (tributeIndex < 0) {
             return false;
         }
-        CradleRecipeCategory.SlotPlacement placement = CradleRecipeCategory.getTributePlacements(cradleRecipe.tributes().size()).get(tributeIndex);
+        SlotPlacement placement = CradleRecipeCategory.getTributePlacements(cradleRecipe.tributes().size()).get(tributeIndex);
         int slotX = CradleRecipeCategory.TRIBUTE_X + placement.x();
         int slotY = CradleRecipeCategory.TRIBUTE_Y + placement.y() - scrollOffset;
         return new SlotWidget(EmiStack.of(cradleRecipe.tributes().get(tributeIndex).item()), slotX, slotY).drawBack(true).recipeContext(recipe).mouseClicked(mouseX, mouseY, button);
@@ -149,7 +149,7 @@ public final class EmiCradleScrollWidget extends Widget implements EmiScrollable
     @Override
     public boolean biomancyJei$mouseScrolled(int mouseX, int mouseY, double delta) {
         // 只在投喂物品视口内消费滚轮事件。
-        if (!new Bounds(CradleRecipeCategory.TRIBUTE_X, CradleRecipeCategory.TRIBUTE_Y, CradleRecipeCategory.TRIBUTE_WIDTH - SCROLLBAR_EXTRA_WIDTH, tributeHeight).contains(mouseX, mouseY)) {
+        if (!new Bounds(CradleRecipeCategory.TRIBUTE_X, CradleRecipeCategory.TRIBUTE_Y, CradleRecipeCategory.TRIBUTE_WIDTH - JeiScrollbarAssets.SCROLLBAR_EXTRA_WIDTH, tributeHeight).contains(mouseX, mouseY)) {
             return false;
         }
         if (contentHeight > tributeHeight) {
@@ -183,9 +183,9 @@ public final class EmiCradleScrollWidget extends Widget implements EmiScrollable
         if (mouseY < CradleRecipeCategory.MOB_Y || mouseY >= CradleRecipeCategory.MOB_Y + CradleRecipeCategory.MOB_HEIGHT) {
             return -1;
         }
-        List<CradleRecipeCategory.SlotPlacement> placements = CradleRecipeCategory.getMobPlacements(cradleRecipe.mobs().size());
+        List<SlotPlacement> placements = CradleRecipeCategory.getMobPlacements(cradleRecipe.mobs().size());
         for (int index = 0; index < placements.size(); index++) {
-            CradleRecipeCategory.SlotPlacement placement = placements.get(index);
+            SlotPlacement placement = placements.get(index);
             int slotX = CradleRecipeCategory.MOB_X + placement.x();
             if (mouseX >= slotX && mouseX < slotX + 18) {
                 return index;
@@ -196,7 +196,10 @@ public final class EmiCradleScrollWidget extends Widget implements EmiScrollable
 
     // 根据滚动偏移取得当前鼠标下的投喂物品索引。
     private int getTributeIndex(int mouseX, int mouseY) {
-        if (mouseX < CradleRecipeCategory.TRIBUTE_X || mouseX >= CradleRecipeCategory.TRIBUTE_X + CradleRecipeCategory.TRIBUTE_WIDTH - SCROLLBAR_EXTRA_WIDTH || mouseY < CradleRecipeCategory.TRIBUTE_Y || mouseY >= CradleRecipeCategory.TRIBUTE_Y + tributeHeight) {
+        if (mouseX < CradleRecipeCategory.TRIBUTE_X
+                || mouseX >= CradleRecipeCategory.TRIBUTE_X + CradleRecipeCategory.TRIBUTE_WIDTH - JeiScrollbarAssets.SCROLLBAR_EXTRA_WIDTH
+                || mouseY < CradleRecipeCategory.TRIBUTE_Y
+                || mouseY >= CradleRecipeCategory.TRIBUTE_Y + tributeHeight) {
             return -1;
         }
         int column = (mouseX - CradleRecipeCategory.TRIBUTE_X) / 18;
@@ -229,37 +232,35 @@ public final class EmiCradleScrollWidget extends Widget implements EmiScrollable
         return value > 0 ? "+" + value : Integer.toString(value);
     }
 
-    // 使用 JEI 原生滚动条材质绘制滑轨和滑块。
+    // 通过 HPSlib 统一绘制 JEI 原生滚动条材质。
     private void drawScrollbar(GuiGraphicsExtractor guiGraphics) {
-        scrollbarBackground.draw(guiGraphics, new ImmutableRect2i(CradleRecipeCategory.TRIBUTE_X + CradleRecipeCategory.TRIBUTE_WIDTH - SCROLLBAR_WIDTH, CradleRecipeCategory.TRIBUTE_Y, SCROLLBAR_WIDTH, tributeHeight));
-        scrollbarMarker.draw(guiGraphics, new ImmutableRect2i(CradleRecipeCategory.TRIBUTE_X + CradleRecipeCategory.TRIBUTE_WIDTH - SCROLLBAR_WIDTH + 1, scrollbarThumbY(), SCROLLBAR_WIDTH - 2, scrollbarThumbHeight()));
+        int barX = CradleRecipeCategory.TRIBUTE_X + CradleRecipeCategory.TRIBUTE_WIDTH - JeiScrollbarAssets.SCROLLBAR_WIDTH;
+        JeiScrollbarAssets.drawScrollbarTrack(guiGraphics, barX, CradleRecipeCategory.TRIBUTE_Y, JeiScrollbarAssets.SCROLLBAR_WIDTH, tributeHeight);
+        JeiScrollbarAssets.drawScrollbarThumb(guiGraphics, barX + 1, scrollbarThumbY(), JeiScrollbarAssets.SCROLLBAR_WIDTH - 2, scrollbarThumbHeight());
     }
 
     // 判断鼠标是否位于滚动条轨道。
     private boolean isOverScrollbar(int mouseX, int mouseY) {
-        int barX = CradleRecipeCategory.TRIBUTE_X + CradleRecipeCategory.TRIBUTE_WIDTH - SCROLLBAR_WIDTH;
-        return mouseX >= barX && mouseX < barX + SCROLLBAR_WIDTH && mouseY >= CradleRecipeCategory.TRIBUTE_Y && mouseY < CradleRecipeCategory.TRIBUTE_Y + tributeHeight;
-    }
-
-    // 取得滚动条轨道高度。
-    private int scrollbarTrackHeight() {
-        return tributeHeight - 2;
+        int barX = CradleRecipeCategory.TRIBUTE_X + CradleRecipeCategory.TRIBUTE_WIDTH - JeiScrollbarAssets.SCROLLBAR_WIDTH;
+        return mouseX >= barX && mouseX < barX + JeiScrollbarAssets.SCROLLBAR_WIDTH && mouseY >= CradleRecipeCategory.TRIBUTE_Y && mouseY < CradleRecipeCategory.TRIBUTE_Y + tributeHeight;
     }
 
     // 按视口与内容比例计算滑块高度。
     private int scrollbarThumbHeight() {
-        return Math.min(scrollbarTrackHeight(), Math.max(MIN_SCROLL_MARKER_HEIGHT, tributeHeight * scrollbarTrackHeight() / contentHeight));
+        return JeiScrollbarAssets.computeThumbHeight(tributeHeight, tributeHeight, contentHeight);
     }
 
     // 按当前滚动偏移计算滑块纵坐标。
     private int scrollbarThumbY() {
-        return CradleRecipeCategory.TRIBUTE_Y + 1 + scrollOffset * (scrollbarTrackHeight() - scrollbarThumbHeight()) / Math.max(1, contentHeight - tributeHeight);
+        int maxScroll = Math.max(0, contentHeight - tributeHeight);
+        float ratio = maxScroll <= 0 ? 0.0F : scrollOffset / (float) maxScroll;
+        return JeiScrollbarAssets.computeThumbY(CradleRecipeCategory.TRIBUTE_Y, tributeHeight, scrollbarThumbHeight(), ratio);
     }
 
     // 将拖拽位置换算成内容滚动偏移。
     private void updateScrollFromMouse(int mouseY) {
         int trackY = CradleRecipeCategory.TRIBUTE_Y + 1;
-        int availableTrack = Math.max(1, scrollbarTrackHeight() - scrollbarThumbHeight());
+        int availableTrack = Math.max(1, (tributeHeight - 2) - scrollbarThumbHeight());
         int thumbTop = clamp(mouseY - scrollbarGrabOffset, trackY, trackY + availableTrack);
         scrollOffset = clamp((thumbTop - trackY) * (contentHeight - tributeHeight) / availableTrack, 0, Math.max(0, contentHeight - tributeHeight));
     }
